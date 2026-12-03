@@ -15,6 +15,7 @@ const assetsPath = path.join(__dirname, "public");
 const viewsPath = path.join(__dirname, "view");
 
 const app = express();
+app.set("trust proxy", 1);
 const cookieSecret = process.env.COOKIE_SECRET;
 if (!cookieSecret) {
   throw new Error("COOKIE_SECRET must be set");

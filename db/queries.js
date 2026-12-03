@@ -33,6 +33,7 @@ async function alterMessageTable() {
 }
 
 export async function createUser({ fullname, username, hash, created_at }) {
+  await ensureSchema();
   const { rows } = await pool.query(
     `
     INSERT INTO users (fullname, username, hash, created_at)
@@ -45,6 +46,7 @@ export async function createUser({ fullname, username, hash, created_at }) {
 }
 
 export async function getUserByUsername(username) {
+  await ensureSchema();
   const { rows } = await pool.query(
     `
     SELECT fullname, username FROM users
@@ -55,6 +57,7 @@ export async function getUserByUsername(username) {
   return rows[0];
 }
 export async function getMessages() {
+  await ensureSchema();
   const { rows } = await pool.query(`
         SELECT messages.id, messages.text, messages.user_name as user, messages.added,
         users.fullname, users.member as member, users.is_admin as admin
@@ -66,6 +69,7 @@ export async function getMessages() {
 }
 
 export async function insertMessagesPost({ text, user, added, userId = null }) {
+  await ensureSchema();
   await pool.query(
     `INSERT INTO messages (text, user_name, added, user_id)
      VALUES ($1, $2, $3, $4)`,
@@ -74,9 +78,22 @@ export async function insertMessagesPost({ text, user, added, userId = null }) {
 }
 
 export async function deleteMessage(id) {
+  await ensureSchema();
   await pool.query("DELETE FROM messages WHERE id = $1", [id]);
 }
 
-await createTable();
-await createUserTable();
-await alterMessageTable();
+let schemaPromise = null;
+
+function ensureSchema() {
+  if (!schemaPromise) {
+    schemaPromise = (async () => {
+      await createTable();
+      await createUserTable();
+      await alterMessageTable();
+    })().catch((err) => {
+      schemaPromise = null;
+      throw err;
+    });
+  }
+  return schemaPromise;
+}
